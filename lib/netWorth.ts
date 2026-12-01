@@ -381,6 +381,95 @@ export function trailingGrowth(history: HistoryPoint[], maxMonths = 12): Trailin
   }
 }
 
+const MONTH_ABBR = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/** "Oct 2026" + 3 -> "Jan 2027". Returns null for unparseable labels. */
+export function addMonthsToLabel(label: string, add: number): string | null {
+  const p = parseMonth(label)
+  if (!p) return null
+  const idx = p.year * 12 + (p.month - 1) + add
+  return `${MONTH_ABBR[idx % 12]} ${Math.floor(idx / 12)}`
+}
+
+export interface MilestoneEta {
+  milestone: Milestone
+  monthsAway: number
+  etaMonth: string
+  pacePerMonth: number
+  paceWindow: number
+  /** ETA spread across the 6 / 12 / 24-month paces (only paces that are positive). */
+  earliest: string
+  latest: string
+}
+
+/**
+ * Estimate when each upcoming milestone is reached by extrapolating the
+ * trailing 12-month average monthly change (same pace shown in Insights).
+ * Returns an empty list when net worth isn't growing over that window.
+ * @param history oldest -> newest, ending at the month the estimate is "as of"
+ */
+export function milestoneEtas(history: HistoryPoint[], count = 2): MilestoneEta[] {
+  if (history.length < 3) return []
+  const latest = history[history.length - 1]
+  const primary = trailingGrowth(history, 12)
+  if (!primary || primary.avgPerMonth <= 0) return []
+
+  const paces = [6, 12, 24]
+    .map((w) => trailingGrowth(history, w))
+    .filter((g): g is TrailingGrowth => !!g && g.avgPerMonth > 0)
+    .map((g) => g.avgPerMonth)
+
+  return MILESTONES.filter((m) => m.value > latest.netWorth)
+    .slice(0, count)
+    .map((milestone) => {
+      const gap = milestone.value - latest.netWorth
+      const monthsAt = (pace: number) => Math.max(1, Math.ceil(gap / pace))
+      const monthsAway = monthsAt(primary.avgPerMonth)
+      const spread = paces.map(monthsAt)
+      return {
+        milestone,
+        monthsAway,
+        etaMonth: addMonthsToLabel(latest.month, monthsAway) ?? '',
+        pacePerMonth: primary.avgPerMonth,
+        paceWindow: primary.months,
+        earliest: addMonthsToLabel(latest.month, Math.min(...spread)) ?? '',
+        latest: addMonthsToLabel(latest.month, Math.max(...spread)) ?? '',
+      }
+    })
+}
+
+export interface MilestoneAcceleration {
+  /** Smallest round extra monthly saving that brings the ETA at least a month forward. */
+  monthly: { extra: number; etaMonth: string; monthsSaved: number } | null
+  /** One-off amount added now that brings the ETA one month forward. */
+  lumpSum: { amount: number; etaMonth: string } | null
+}
+
+const MONTHLY_STEPS = [10_000, 25_000, 50_000, 1_00_000, 2_00_000, 3_00_000, 5_00_000]
+
+/** What would pull the next milestone ETA forward, given the same pace as `milestoneEtas`. */
+export function milestoneAcceleration(history: HistoryPoint[]): MilestoneAcceleration | null {
+  const [eta] = milestoneEtas(history, 1)
+  if (!eta || eta.monthsAway <= 1) return null
+  const latest = history[history.length - 1]
+  const gap = eta.milestone.value - latest.netWorth
+
+  let monthly: MilestoneAcceleration['monthly'] = null
+  for (const extra of MONTHLY_STEPS) {
+    const months = Math.max(1, Math.ceil(gap / (eta.pacePerMonth + extra)))
+    if (months < eta.monthsAway) {
+      monthly = { extra, monthsSaved: eta.monthsAway - months, etaMonth: addMonthsToLabel(latest.month, months) ?? '' }
+      break
+    }
+  }
+
+  const target = eta.monthsAway - 1
+  const amount = Math.ceil((gap - eta.pacePerMonth * target) / 10_000) * 10_000
+  const lumpSum = amount > 0 ? { amount, etaMonth: addMonthsToLabel(latest.month, target) ?? '' } : null
+
+  return { monthly, lumpSum }
+}
+
 export interface HoldingRow {
   item: string
   type: string

@@ -17,6 +17,7 @@ import {
   Menu,
   X,
   ChevronDown,
+  Search,
 } from 'lucide-react'
 
 export type DashboardId = 'home' | 'networth' | 'earnings' | 'budget' | 'investments' | 'other-income' | 'forecast'
@@ -147,6 +148,14 @@ export function DashboardSelector({
 
             {/* Right actions */}
             <div className="flex items-center gap-2">
+              <button
+                onClick={() => window.dispatchEvent(new CustomEvent('open-command-palette'))}
+                aria-label="Quick jump"
+                title="Quick jump (⌘K)"
+                className="grid place-items-center w-9 h-9 rounded-xl border border-slate-200/70 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.06] active:scale-95 transition-all"
+              >
+                <Search className="h-[18px] w-[18px]" />
+              </button>
               <ThemeToggle theme={theme} onToggle={toggleTheme} />
 
               <div className="relative">

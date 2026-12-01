@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { getStoredToken, clearStoredToken } from '@/lib/zerodha'
 
+export const dynamic = 'force-dynamic'
+
 // GET - Check connection status
 export async function GET() {
   const { token, expiry, userName, isValid } = getStoredToken()

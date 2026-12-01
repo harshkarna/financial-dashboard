@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { google } from 'googleapis'
 import { authOptions } from '@/lib/auth'
+import { NET_WORTH_RANGE } from '@/lib/sheetMonths'
+
+export const dynamic = 'force-dynamic'
 
 // Simple in-memory cache
 const cache = new Map<string, { data: any, timestamp: number }>()
@@ -53,7 +56,7 @@ export async function GET(request: NextRequest) {
     // Extended to column Z to accommodate future months
     const response = await sheets.spreadsheets.values.get({
       spreadsheetId,
-      range: 'Net Worth!A:Z', // Fetch columns A through Z (extended for more months)
+      range: NET_WORTH_RANGE,
     })
 
     const rows = response.data.values || []

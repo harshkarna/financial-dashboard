@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { google } from 'googleapis'
 import { authOptions } from '@/lib/auth'
+import { NET_WORTH_RANGE, parseSheetMonthHeader } from '@/lib/sheetMonths'
+
+export const dynamic = 'force-dynamic'
 
 // Simple in-memory cache
 const cache = new Map<string, { data: any, timestamp: number }>()
@@ -74,7 +77,7 @@ export async function GET(request: NextRequest) {
     // Fetch all data from the "Net Worth" sheet
     const response = await sheets.spreadsheets.values.get({
       spreadsheetId,
-      range: 'Net Worth!A:Z',
+      range: NET_WORTH_RANGE,
     })
 
     const rows = response.data.values || []
@@ -93,22 +96,21 @@ export async function GET(request: NextRequest) {
     }
 
     const headerRow = rows[headerRowIndex]
-    
-    // Get all month columns (starting from column D, index 3)
+    const dataRows = rows.slice(headerRowIndex + 1)
+    const netWorthRow = dataRows.find(row => row[0]?.toString().trim().toLowerCase() === 'net worth')
+
+    // Month columns start at column D (index 3). Columns whose Net Worth cell
+    // is blank or zero are months that have a header but haven't been filled yet.
     const monthColumns: { index: number; name: string }[] = []
     for (let i = 3; i < headerRow.length; i++) {
-      const header = headerRow[i]?.toString().trim()
-      if (header && header.includes('-')) {
-        // Convert "Dec-25" to "Dec 2025"
-        const [monthName, year] = header.split('-')
-        const fullYear = year.length === 2 ? `20${year}` : year
-        const displayName = monthName === 'July' ? `Jul ${fullYear}` : `${monthName} ${fullYear}`
-        monthColumns.push({ index: i, name: displayName })
-      }
+      const parsed = parseSheetMonthHeader(headerRow[i])
+      if (!parsed) continue
+      const netWorthCell = netWorthRow?.[i]?.toString().replace(/[₹,\s]/g, '') ?? ''
+      if (netWorthRow && !(parseFloat(netWorthCell) || 0)) continue
+      monthColumns.push({ index: i, name: parsed.label })
     }
 
     // Parse data for each month
-    const dataRows = rows.slice(headerRowIndex + 1)
     const monthsData: MonthData[] = []
 
     for (const monthCol of monthColumns) {

@@ -11,6 +11,7 @@ import { NetWorthInsights } from './networth/NetWorthInsights'
 import { InvestmentGains } from './networth/InvestmentGains'
 import { CompositionTrend } from './networth/CompositionTrend'
 import { MilestoneToast } from './networth/MilestoneToast'
+import { CarLoanCard } from './networth/CarLoanCard'
 import { RangeKey } from './networth/range'
 import { PrivacyProvider } from '@/contexts/PrivacyContext'
 import { ComparisonResponse, MonthData, computeGains, toHistory } from '@/lib/netWorth'
@@ -168,6 +169,11 @@ export function Dashboard({ session, onNavigateToForecast }: DashboardProps) {
             <div className="lg:col-span-3 nw-rise" style={{ animationDelay: '200ms' }}>
               {payload && <CompositionTrend months={payload.months} range={range} selectedMonth={selectedMonth} />}
             </div>
+          </div>
+
+          {/* Car loan */}
+          <div className="nw-rise" style={{ animationDelay: '220ms' }}>
+            <CarLoanCard />
           </div>
 
           {/* Assets & Liabilities */}

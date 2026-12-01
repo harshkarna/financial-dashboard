@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { kiteRequest, Position } from '@/lib/zerodha'
 
+export const dynamic = 'force-dynamic'
+
 interface PositionsResponse {
   net: Position[]
   day: Position[]

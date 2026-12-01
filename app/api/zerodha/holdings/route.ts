@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { kiteRequest, Holding } from '@/lib/zerodha'
 
+export const dynamic = 'force-dynamic'
+
 export async function GET() {
   try {
     const holdings: Holding[] = await kiteRequest('/portfolio/holdings')

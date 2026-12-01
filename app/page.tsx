@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback, Suspense } from 'react'
 import { useSession, signIn, signOut } from 'next-auth/react'
 import { useSearchParams } from 'next/navigation'
 import { motion, AnimatePresence, MotionConfig } from 'framer-motion'
@@ -13,11 +13,45 @@ import { ForecastPage } from '@/components/forecast/ForecastPage'
 import { HomeHub } from '@/components/HomeHub'
 import { LoginCard } from '@/components/LoginCard'
 import { DashboardSelector, DashboardId } from '@/components/DashboardSelector'
-import { ThemeProvider } from '@/contexts/ThemeContext'
+import { CommandPalette } from '@/components/CommandPalette'
+import { ThemeProvider, useTheme } from '@/contexts/ThemeContext'
+import { useSpotlight } from '@/hooks/useSpotlight'
 
 export default function Home() {
+  return (
+    <Suspense fallback={<FullPageLoader />}>
+      <HomeContent />
+    </Suspense>
+  )
+}
+
+function FullPageLoader() {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-[#0b0e14]">
+      <div className="flex flex-col items-center gap-4">
+        <div className="relative w-14 h-14">
+          <div className="absolute inset-0 rounded-full border-4 border-slate-200 dark:border-white/10" />
+          <div className="absolute inset-0 rounded-full border-4 border-transparent border-t-indigo-500 animate-spin" />
+        </div>
+        <p className="text-slate-500 dark:text-slate-400 font-medium animate-pulse">Loading your dashboard…</p>
+      </div>
+    </div>
+  )
+}
+
+function AppChrome({ onNavigate, onSignOut }: { onNavigate: (id: DashboardId) => void; onSignOut: () => void }) {
+  const { toggleTheme } = useTheme()
+  useSpotlight()
+  return <CommandPalette onNavigate={onNavigate} onToggleTheme={toggleTheme} onSignOut={onSignOut} />
+}
+
+function HomeContent() {
   const { data: session, status } = useSession()
-  const [selectedDashboard, setSelectedDashboard] = useState<DashboardId>('home')
+  const [selectedDashboard, setSelectedDashboardState] = useState<DashboardId>('home')
+  const setSelectedDashboard = useCallback((id: DashboardId) => {
+    setSelectedDashboardState(id)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }, [])
   const searchParams = useSearchParams()
   const [zerodhaMessage, setZerodhaMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
 
@@ -37,20 +71,10 @@ export default function Home() {
       window.history.replaceState({}, '', '/')
       setTimeout(() => setZerodhaMessage(null), 5000)
     }
-  }, [searchParams])
+  }, [searchParams, setSelectedDashboard])
 
   if (status === 'loading') {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-[#0b0e14]">
-        <div className="flex flex-col items-center gap-4">
-          <div className="relative w-14 h-14">
-            <div className="absolute inset-0 rounded-full border-4 border-slate-200 dark:border-white/10" />
-            <div className="absolute inset-0 rounded-full border-4 border-transparent border-t-indigo-500 animate-spin" />
-          </div>
-          <p className="text-slate-500 dark:text-slate-400 font-medium animate-pulse">Loading your dashboard…</p>
-        </div>
-      </div>
-    )
+    return <FullPageLoader />
   }
 
   // Handle authentication errors gracefully for development
@@ -82,6 +106,7 @@ export default function Home() {
         )}
         
         <MotionConfig reducedMotion="user">
+          <AppChrome onNavigate={setSelectedDashboard} onSignOut={() => signOut()} />
           <DashboardSelector
             selectedDashboard={selectedDashboard}
             onDashboardChange={setSelectedDashboard}

@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { kiteRequest } from '@/lib/zerodha'
 
+export const dynamic = 'force-dynamic'
+
 interface MFHolding {
   folio: string
   fund: string

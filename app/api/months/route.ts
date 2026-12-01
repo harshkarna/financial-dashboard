@@ -3,6 +3,8 @@ import { getServerSession } from 'next-auth'
 import { google } from 'googleapis'
 import { authOptions } from '@/lib/auth'
 
+export const dynamic = 'force-dynamic'
+
 // Simple in-memory cache
 const cache = new Map<string, { data: any, timestamp: number }>()
 const CACHE_DURATION = 60000 // 1 minute cache for months
@@ -36,10 +38,9 @@ export async function GET(request: NextRequest) {
     }
 
     // Fetch header row from the "Net Worth" sheet to get available months
-    // Extended to column Z to accommodate future months
     const response = await sheets.spreadsheets.values.get({
       spreadsheetId,
-      range: 'Net Worth!A1:Z5', // Get first few rows to find header (extended for more months)
+      range: 'Net Worth!A1:ZZ5',
     })
 
     const rows = response.data.values || []

@@ -1,12 +1,3 @@
-/* Font Options - uncomment your preferred choice:
-   Option 1: Plus Jakarta Sans - sleek, geometric
-   Option 2: Outfit - modern, slightly rounded (CURRENT)
-   Option 3: Sora - strong, contemporary  
-   Option 4: Manrope - clean, professional
-   Option 5: Nunito Sans - soft, approachable
-*/
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -76,12 +67,10 @@
   
   body {
     @apply bg-background text-foreground antialiased;
-    font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+    font-feature-settings: 'ss01', 'cv11';
   }
-  
-  /* Headings - using same font family with bolder weight */
+
   h1, h2, h3 {
-    font-family: 'Outfit', system-ui, -apple-system, sans-serif;
     font-weight: 700;
     letter-spacing: -0.02em;
   }
@@ -752,6 +741,22 @@
   .dark .nw-control[data-active='true'] {
     background-color: rgba(99, 102, 241, 0.16);
     color: #a5b4fc;
+  }
+
+  /* Pointer-following glow; --mx/--my are set by useSpotlight(). */
+  .nw-card,
+  .nw-spotlight {
+    background-image: radial-gradient(520px circle at var(--mx, -1000px) var(--my, -1000px), rgba(99, 102, 241, 0.07), transparent 45%);
+  }
+  .dark .nw-card,
+  .dark .nw-spotlight {
+    background-image: radial-gradient(520px circle at var(--mx, -1000px) var(--my, -1000px), rgba(129, 140, 248, 0.09), transparent 45%);
+  }
+  .nw-card:hover {
+    border-color: rgba(99, 102, 241, 0.18);
+  }
+  .dark .nw-card:hover {
+    border-color: rgba(129, 140, 248, 0.22);
   }
 
   /* Tabular numerals so digits don't jitter during count-up. */

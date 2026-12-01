@@ -3,6 +3,8 @@ import { getServerSession } from 'next-auth'
 import { google } from 'googleapis'
 import { authOptions } from '@/lib/auth'
 
+export const dynamic = 'force-dynamic'
+
 // Simple in-memory cache
 const cache = new Map<string, { data: any, timestamp: number }>()
 const CACHE_DURATION = 300000 // 5 minutes cache to avoid rate limits

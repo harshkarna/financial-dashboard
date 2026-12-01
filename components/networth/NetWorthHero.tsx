@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
-import { ArrowUpRight, ArrowDownRight, Eye, EyeOff, Target } from 'lucide-react'
+import { ArrowUpRight, ArrowDownRight, Eye, EyeOff, Target, CalendarClock, Zap } from 'lucide-react'
 import { useCountUp } from '@/hooks/useCountUp'
 import { usePrivacy } from '@/contexts/PrivacyContext'
 import {
@@ -14,6 +14,8 @@ import {
   HistoryPoint,
   currentMilestone,
   nextMilestone,
+  milestoneEtas,
+  milestoneAcceleration,
   MILESTONES,
 } from '@/lib/netWorth'
 import { RangeKey, rangeLabel } from './range'
@@ -54,6 +56,13 @@ export function NetWorthHero({ netWorth, selectedMonth, history, range, lastUpda
   const nextValue = next?.value ?? MILESTONES[MILESTONES.length - 1].value
   const progress = next ? ((netWorth - prevValue) / (nextValue - prevValue)) * 100 : 100
   const toNext = next ? nextValue - netWorth : 0
+
+  const { etas, speedUp } = useMemo(() => {
+    const idx = history.findIndex((h) => h.month === selectedMonth)
+    const upTo = idx === -1 ? history : history.slice(0, idx + 1)
+    return { etas: milestoneEtas(upTo), speedUp: milestoneAcceleration(upTo) }
+  }, [history, selectedMonth])
+  const [eta, thenEta] = etas
 
   const heroDisplay = hidden
     ? mask(formatINR(netWorth))
@@ -138,6 +147,43 @@ export function NetWorthHero({ netWorth, selectedMonth, history, range, lastUpda
           <p className="mt-1.5 text-xs nw-text-muted">
             {hidden ? mask(formatCompactINR(toNext)) : formatCompactINR(toNext)} to go
           </p>
+
+          {eta && eta.milestone.value === next.value && (
+            <div className="mt-3 nw-inset flex items-start gap-3 px-3.5 py-3">
+              <span className="grid place-items-center h-8 w-8 shrink-0 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+                <CalendarClock className="h-4 w-4" />
+              </span>
+              <div className="min-w-0 text-sm">
+                <p className="nw-text-primary">
+                  <span className="nw-text-secondary">Estimated</span>{' '}
+                  <span className="font-semibold">~{eta.etaMonth}</span>
+                  <span className="nw-text-secondary">
+                    {' '}· in {eta.monthsAway} {eta.monthsAway === 1 ? 'month' : 'months'}
+                  </span>
+                </p>
+                <p className="mt-0.5 text-xs nw-text-muted">
+                  At your {eta.paceWindow}-month pace of {hidden ? mask('') : `+${formatCompactINR(eta.pacePerMonth)}`}/mo
+                  {eta.earliest !== eta.latest && ` · range ${eta.earliest} – ${eta.latest}`}
+                </p>
+                {thenEta && (
+                  <p className="mt-1 text-xs nw-text-secondary">
+                    Then {thenEta.milestone.label} ~{thenEta.etaMonth}
+                  </p>
+                )}
+                {speedUp && (speedUp.lumpSum || speedUp.monthly) && (
+                  <p className="mt-2 flex items-start gap-1.5 text-xs nw-text-secondary">
+                    <Zap className="mt-px h-3.5 w-3.5 shrink-0 text-amber-500" />
+                    <span>
+                      <span className="font-medium nw-text-primary">Get there by {(speedUp.lumpSum ?? speedUp.monthly)!.etaMonth}: </span>
+                      {speedUp.lumpSum && <>add {mask(formatCompactINR(speedUp.lumpSum.amount))} once (an RSU vest or bonus)</>}
+                      {speedUp.lumpSum && speedUp.monthly && ', or '}
+                      {speedUp.monthly && <>save {mask(formatCompactINR(speedUp.monthly.extra))} more each month</>}
+                    </span>
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </section>

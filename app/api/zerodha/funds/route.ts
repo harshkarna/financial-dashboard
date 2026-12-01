@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { kiteRequest, Margins } from '@/lib/zerodha'
 
+export const dynamic = 'force-dynamic'
+
 export async function GET() {
   try {
     const margins: Margins = await kiteRequest('/user/margins')
