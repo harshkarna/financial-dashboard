@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic'
 
 // GET - Check connection status
 export async function GET() {
-  const { token, expiry, userName, isValid } = getStoredToken()
+  const { token, expiry, userName, isValid } = await getStoredToken()
   
   return NextResponse.json({
     isConnected: isValid,
@@ -19,7 +19,7 @@ export async function GET() {
 
 // DELETE - Disconnect / clear token
 export async function DELETE() {
-  clearStoredToken()
+  await clearStoredToken()
   return NextResponse.json({
     success: true,
     message: 'Disconnected from Zerodha',

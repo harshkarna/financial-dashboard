@@ -7,9 +7,9 @@ const TOKEN_COOKIE = 'zerodha_token'
 const USER_COOKIE = 'zerodha_user'
 const EXPIRY_COOKIE = 'zerodha_expiry'
 
-export function getStoredToken() {
+export async function getStoredToken() {
   try {
-    const cookieStore = cookies()
+    const cookieStore = await cookies()
     const token = cookieStore.get(TOKEN_COOKIE)?.value || null
     const userName = cookieStore.get(USER_COOKIE)?.value || null
     const expiryStr = cookieStore.get(EXPIRY_COOKIE)?.value
@@ -24,9 +24,9 @@ export function getStoredToken() {
   }
 }
 
-export function setStoredToken(token: string, user: string) {
+export async function setStoredToken(token: string, user: string) {
   try {
-    const cookieStore = cookies()
+    const cookieStore = await cookies()
     
     // Token expires at 6 AM next day
     const tomorrow6AM = new Date()
@@ -53,9 +53,9 @@ export function setStoredToken(token: string, user: string) {
   }
 }
 
-export function clearStoredToken() {
+export async function clearStoredToken() {
   try {
-    const cookieStore = cookies()
+    const cookieStore = await cookies()
     cookieStore.delete(TOKEN_COOKIE)
     cookieStore.delete(USER_COOKIE)
     cookieStore.delete(EXPIRY_COOKIE)
@@ -66,7 +66,7 @@ export function clearStoredToken() {
 
 // API helper
 export async function kiteRequest(endpoint: string, options: RequestInit = {}) {
-  const { token, isValid } = getStoredToken()
+  const { token, isValid } = await getStoredToken()
   
   if (!isValid || !token) {
     throw new Error('Not authenticated with Zerodha')
@@ -92,7 +92,7 @@ export async function kiteRequest(endpoint: string, options: RequestInit = {}) {
   if (data.status === 'error') {
     // If token is invalid, clear it
     if (data.error_type === 'TokenException') {
-      clearStoredToken()
+      await clearStoredToken()
     }
     throw new Error(data.message || 'Kite API error')
   }
